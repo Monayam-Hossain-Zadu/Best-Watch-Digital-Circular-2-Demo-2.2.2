@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neon Circular Digital Clock</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: radial-gradient(circle at center, #0a0a0a 60%, #000 100%);
+      font-family: "Orbitron", sans-serif;
+      color: #0ff;
+      overflow: hidden;
+    }
+
+    .watch-wrapper {
+      position: relative;
+      width: 420px;
+      height: 420px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Rotating Neon Aura */
+    .aura {
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        #0ff,
+        #f0f,
+        #ff0,
+        #0ff
+      );
+      filter: blur(60px);
+      animation: rotateAura 12s linear infinite;
+      z-index: 0;
+      opacity: 0.8;
+    }
+
+    @keyframes rotateAura {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    /* Particle Orbit Layer */
+    .particles {
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      animation: orbitRotate 40s linear infinite;
+      z-index: 0;
+    }
+
+    @keyframes orbitRotate {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    .particle {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #0ff;
+      box-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
+      opacity: 0.8;
+      animation: twinkle 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes twinkle {
+      from { opacity: 0.4; transform: scale(0.8); }
+      to   { opacity: 1; transform: scale(1.4); }
+    }
+
+    .watch {
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      background: #000;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      border: 6px solid #0ff;
+      box-shadow: 
+        0 0 30px #0ff,
+        0 0 80px #0ff,
+        0 0 140px #0ff,
+        inset 0 0 40px rgba(0,255,255,0.3);
+      z-index: 1;
+    }
+
+    /* Neon Time Display */
+    .time-display {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 2;
+      color: #0ff;
+      text-shadow: 
+        0 0 15px #0ff,
+        0 0 30px #0ff,
+        0 0 60px #0ff,
+        0 0 120px #0ff;
+    }
+
+    .hour {
+      font-size: 90px;
+      font-weight: bold;
+    }
+
+    .min-sec {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      font-size: 26px;
+      line-height: 1.2;
+    }
+
+    /* Neon Pulse Ring */
+    .minute-blink {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 14px solid rgba(0,255,255,1);
+      box-shadow: 
+        0 0 60px #0ff,
+        0 0 120px #0ff,
+        0 0 200px #0ff;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .minute-blink.active {
+      animation: neonPulse 0.6s ease-out forwards;
+    }
+
+    @keyframes neonPulse {
+      0%   { opacity: 1; transform: scale(1); }
+      30%  { opacity: 0.9; transform: scale(1.25); }
+      60%  { opacity: 1; transform: scale(1.5); }
+      100% { opacity: 0; transform: scale(1); }
+    }
+
+    /* Neon heartbeat for text */
+    .time-display.active {
+      animation: neonText 0.6s ease-out forwards;
+    }
+
+    @keyframes neonText {
+      0%   { text-shadow: 0 0 20px #0ff, 0 0 40px #0ff; }
+      40%  { text-shadow: 0 0 50px #f0f, 0 0 100px #0ff, 0 0 140px #f0f; color: #fff; }
+      70%  { text-shadow: 0 0 40px #0ff, 0 0 80px #f0f; }
+      100% { text-shadow: 0 0 15px #0ff, 0 0 30px #0ff; }
+    }
+  </style>
+</head>
+<body>
+  <div class="watch-wrapper">
+    <!-- Rotating neon aura -->
+    <div class="aura"></div>
+
+    <!-- Orbiting particles -->
+    <div class="particles" id="particles"></div>
+
+    <div class="watch">
+      <!-- Neon pulse overlay -->
+      <div class="minute-blink" id="minuteBlink"></div>
+
+      <!-- Neon time display -->
+      <div class="time-display" id="timeDisplay">
+        <div class="hour" id="hour">10</div>
+        <div class="min-sec">
+          <div id="minute">53</div>
+          <div id="second">50</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const hourEl = document.getElementById("hour");
+    const minuteEl = document.getElementById("minute");
+    const secondEl = document.getElementById("second");
+    const minuteBlink = document.getElementById("minuteBlink");
+    const timeDisplay = document.getElementById("timeDisplay");
+    const particlesContainer = document.getElementById("particles");
+
+    const colors = ["#0ff", "#f0f", "#ff0"];
+
+    // Generate orbiting particles
+    const numParticles = 30;
+    for (let i = 0; i < numParticles; i++) {
+      const p = document.createElement("div");
+      p.classList.add("particle");
+      const angle = (i / numParticles) * 2 * Math.PI;
+      const radius = 280;
+      p.style.left = 300 + radius * Math.cos(angle) + "px";
+      p.style.top = 300 + radius * Math.sin(angle) + "px";
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.animationDelay = Math.random() * 3 + "s";
+      particlesContainer.appendChild(p);
+    }
+
+    function triggerBlink() {
+      minuteBlink.classList.remove("active");
+      void minuteBlink.offsetWidth;
+      minuteBlink.classList.add("active");
+
+      timeDisplay.classList.remove("active");
+      void timeDisplay.offsetWidth;
+      timeDisplay.classList.add("active");
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const h = now.getHours();
+      const m = now.getMinutes();
+      const s = now.getSeconds();
+
+      hourEl.innerText = h.toString().padStart(2, "0");
+      minuteEl.innerText = m.toString().padStart(2, "0");
+      secondEl.innerText = s.toString().padStart(2, "0");
+
+      if (s === 0 || s === 30) {
+        triggerBlink();
+        setTimeout(triggerBlink, 300); // boom-boom
+      }
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
